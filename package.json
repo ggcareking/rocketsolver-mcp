@@ -1,0 +1,49 @@
+{
+  "name": "rocketsolver-mcp",
+  "version": "0.1.0",
+  "description": "Local stdio MCP server for RocketSolver's original Windows GUI",
+  "private": true,
+  "bin": {
+    "rocketsolver-mcp": "bin/rocketsolver-mcp.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/rocketsolver-mcp.cjs",
+    "setup": "node setup.cjs",
+    "doctor": "node doctor.cjs",
+    "test": "node --test test/mcp.test.cjs"
+  },
+  "files": [
+    "bin/",
+    "setup.cjs",
+    "doctor.cjs",
+    "config.cjs",
+    "bridge.cjs",
+    "advanced.cjs",
+    "jobs.cjs",
+    "gui-queue.cjs",
+    "gui-solve.cjs",
+    "library.cjs",
+    "open-original.cjs",
+    "original-flow.cjs",
+    "original-node.cjs",
+    "solve.cjs",
+    "visible-plan.cjs",
+    "original-*.ps1",
+    "original-legacy-tabs.cs",
+    "rocket-paths.ps1",
+    "plugin.json",
+    "mcp.json",
+    "scripts/*.ps1",
+    "docs/gui.md",
+    "AGENTS.md",
+    "agent.md",
+    "test/*.test.cjs"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "^8.17.1"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rocketsolver-mcp",
+  "version": "0.1.0",
+  "description": "Operate a local RocketSolver installation through its original Windows GUI.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RocketSolver MCP",
+        "shortDescription": "在 Windows 原版 RocketSolver 窗口中执行求解、建树和策略查询。",
+        "category": "Productivity",
+        "defaultPrompt": ["检查本机 RocketSolver 是否已就绪"]
+      }
+    }
+  }
+}

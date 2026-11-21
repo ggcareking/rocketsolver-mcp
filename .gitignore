@@ -1,0 +1,28 @@
+# Host configuration and user/solver data
+rocketsolver.local.json
+.env
+.env.*
+*.rsl
+*.rsr
+*.asar
+*.node
+*.exe
+*.dll
+*.pfx
+*.pem
+*.key
+*.dmp
+*.log
+*.jsonl
+node_modules/
+BridgeAnalysis/
+BridgeRuns/
+McpRuntime/
+BridgeChecks/
+UserData/
+runtime/
+dist/
+*.tgz
+# Historical, machine-specific notes and retired standalone window
+/GUI接口对照.md
+/monitor.ps1
