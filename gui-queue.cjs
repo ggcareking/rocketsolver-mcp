@@ -7,7 +7,7 @@ const {createReadStream} = require('node:fs');
 const {isDeepStrictEqual} = require('node:util');
 const {prepareJob} = require('./jobs.cjs');
 
-const {build,getConfig}=require('./config.cjs');
+const {build,getConfig,assertResultPath}=require('./config.cjs');
 const {userDataDir:dataHome,archive:app}=getConfig();
 async function digest(file) {
   const hash = createHash('sha256');
@@ -23,7 +23,9 @@ async function readGuiConfig(s) {
   const outputDir = jobsOutDir ?? path.join(inputDir,'output');
   if (!Number.isSafeInteger(threads) || threads < 1 || threads > max || !path.isAbsolute(outputDir))
     throw Error('RocketSolver 的线程数或任务输出目录无效。');
-  return {threads,inputDir,outputDir};
+  // The original Jobs page writes both staged job copies and final RSLs.
+  // Validate both before creating either directory.
+  return {threads,inputDir:assertResultPath(inputDir),outputDir:assertResultPath(outputDir)};
 }
 
 function key(file) { return path.resolve(file).toLowerCase(); }
@@ -141,7 +143,7 @@ async function stageForGui(s,q,dir) {
         throw Error('任务目标或时限读回不一致。');
       const rel=path.relative(previewOut,path.resolve(row.outputPath));
       if(!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw Error('输出路径未限定在 GUI 结果目录内。');
-      item.outputPath=path.join(outputDir,rel);
+      item.outputPath=assertResultPath(path.join(outputDir,rel));
       if(await existing(item.outputPath) || await existing(item.jobFile)) throw Error('任务名称或输出位置已存在。');
     }
     await checkQueue([]);
@@ -155,6 +157,7 @@ async function stageForGui(s,q,dir) {
     const rows=await checkQueue(staged.map(i=>key(i.jobFile)));
     const jobs=staged.map(item=>{
       const row=rows.find(r=>key(r.file)===key(item.jobFile));
+      if (!row || key(assertResultPath(row.outputPath))!==key(item.outputPath)) throw Error('原版 Jobs 读回的结果路径与已核验的路径不一致。');
       return {file:row.file,fileName:row.fileName,outputPath:row.outputPath,target:row.target,timeout:row.timeout,boardCount:row.boardCount};
     });
     const info={phase:'queued-awaiting-user',inputDir,outputDir,threads:config.threads,lockEvidence,jobs};
@@ -173,4 +176,4 @@ async function stageForGui(s,q,dir) {
   } finally {await lease.close();await fs.unlink(guard);}
 }
 
-module.exports={stageForGui};
+module.exports={stageForGui,readGuiConfig};

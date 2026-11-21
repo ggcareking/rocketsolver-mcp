@@ -14,7 +14,7 @@ cd rocketsolver-mcp
 pwsh -NoProfile -File .\scripts\install.ps1
 ```
 
-如果无法自动定位，把下面三个示例路径换成这台电脑的实际目录。`AppDir` 含 RocketSolver.exe；`UserDataDir` 是原版当前使用的用户数据目录；`WorkspaceDir` 放本机运行时、任务记录和新解。WorkspaceDir 可以放在有足够空间的数据盘。UserDataDir 必须指向原版实际使用的配置，安装插件不会迁移原版配置。
+如果无法自动定位，把下面三个示例路径换成这台电脑的实际目录。 `AppDir` 是含 RocketSolver.exe 的安装目录，`UserDataDir` 指向原版已在使用的用户数据目录。`WorkspaceDir` 保存运行时、输入副本、检查点和求解结果。新安装优先使用 E 盘；也可以指定其他本地数据盘。保存前会检查实际磁盘，防止通过目录联接写回 C 盘。原版 Jobs 的作业暂存目录和结果目录也遵守这条规则。C 盘上的历史 RSL 可继续作为输入。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\install.ps1 -AppDir 'E:\RocketSolver\App' -UserDataDir 'E:\RocketSolverData\UserData' -WorkspaceDir 'E:\RocketSolverData'

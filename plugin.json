@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rocketsolver-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Operate a local RocketSolver installation through its original Windows GUI.",
   "extensions": {
     "com.openai": {

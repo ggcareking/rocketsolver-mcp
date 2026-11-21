@@ -8,6 +8,14 @@ param(
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'rocket-paths.ps1')
+function Get-ResultDestination([string]$Candidate) {
+    $checked = & $rocketPathReader (Join-Path $PSScriptRoot 'config.cjs') --check-output $Candidate
+    if ($LASTEXITCODE -ne 0 -or !$checked) { throw 'Choose a result destination on a local data drive outside C:.' }
+    return ($checked | ConvertFrom-Json)
+}
+if ($Action -eq 'SaveResult') {
+    $File = Get-ResultDestination $File
+}
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName Accessibility
@@ -212,7 +220,10 @@ if($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,
 $buttons=@(ByType $dialog $type::Button) + @(ByType $dialog $type::Pane | Where-Object {$_.Current.ClassName -eq 'Button'})
 $commit=One (@($buttons | Where-Object {$_.Current.AutomationId -eq '1' -and
     ($_.Current.Name -replace '\(&?[a-zA-Z]\)|&','') -cin $names})) 'file-dialog accept button'
-if(!$open -and (Test-Path -LiteralPath $fullPath)){throw 'Output appeared before saving; aborting.'}
+if (!$open) {
+    if ((Get-ResultDestination $fullPath) -ine $fullPath) { throw 'Result directory changed before saving.' }
+    if (Test-Path -LiteralPath $fullPath) { throw 'Output appeared before saving; aborting.' }
+}
 $invoke=$null
 if ($commit.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)) {InvokeFixed $commit}
 else {[RocketDialogFields]::Accept($dialog.Current.NativeWindowHandle,$commit.Current.NativeWindowHandle)}

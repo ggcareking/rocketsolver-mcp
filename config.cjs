@@ -20,6 +20,34 @@ function configPath(option) {
   return selected ?? path.join(__dirname, 'rocketsolver.local.json');
 }
 
+// The target may not exist yet. Resolve its deepest existing ancestor before
+// creating anything, including through directory junctions and drive aliases.
+function assertResultPath(value) {
+  function requireLocalDataDrive(candidate) {
+    if (!/^[a-z]:[\\/]/i.test(candidate) || /^c:/i.test(candidate) || candidate.slice(2).includes(':')) {
+      throw Error('Choose an absolute result path on a local data drive outside C: (for example E:\\RocketSolver).');
+    }
+  }
+  if (typeof value !== 'string' || !path.isAbsolute(value)) throw Error('Result path must be absolute.');
+  if (process.platform === 'win32') requireLocalDataDrive(value);
+  const target = path.resolve(value);
+  let ancestor = target;
+  while (!fs.lstatSync(ancestor, {throwIfNoEntry:false})) {
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) throw Error('Result drive does not exist: ' + target);
+    ancestor = parent;
+  }
+  const physical = fs.realpathSync.native(ancestor);
+  if (process.platform === 'win32') {
+    requireLocalDataDrive(physical);
+    const cDrive = fs.statSync('C:\\', {bigint:true, throwIfNoEntry:false});
+    if (cDrive && fs.statSync(physical, {bigint:true}).dev === cDrive.dev) {
+      throw Error('Result path resolves to the C: volume. Choose a separate data drive.');
+    }
+  }
+  return path.join(physical, path.relative(ancestor, target));
+}
+
 function resolvePaths(settings) {
   if (settings.schemaVersion !== 1 || !/^[a-f0-9]{64}$/.test(settings.nodeSha256 ?? '')) {
     throw Error('Invalid local configuration. Run node setup.cjs to prepare this computer.');
@@ -29,10 +57,11 @@ function resolvePaths(settings) {
     if (typeof value !== 'string' || !path.isAbsolute(value)) throw Error(field + ' must be an absolute path.');
     return path.resolve(value);
   };
-  const appDir = absolute('appDir'), workspaceDir = absolute('workspaceDir'), userDataDir = absolute('userDataDir');
-  const runtimeDir = path.join(workspaceDir, 'McpRuntime', build.archiveSha256.slice(0,12) + '-' + settings.nodeSha256.slice(0,16));
+  const appDir = absolute('appDir'), userDataDir = absolute('userDataDir');
+  const workspaceDir = assertResultPath(settings.workspaceDir);
+  const runtimeDir = assertResultPath(path.join(workspaceDir, 'McpRuntime', build.archiveSha256.slice(0,12) + '-' + settings.nodeSha256.slice(0,16)));
   return {appDir, workspaceDir, userDataDir, runtimeDir, nodeSha256:settings.nodeSha256,
-    runsDir:path.join(workspaceDir,'BridgeRuns'), dataDir:path.join(appDir,'data'),
+    runsDir:assertResultPath(path.join(workspaceDir,'BridgeRuns')), dataDir:path.join(appDir,'data'),
     exe:path.join(appDir,'RocketSolver.exe'), archive:path.join(appDir,'resources','app.asar'),
     runtime:path.join(runtimeDir,'node.exe'), addon:path.join(runtimeDir,'index.node')};
 }
@@ -44,7 +73,12 @@ function getConfig(option) {
 }
 
 if (require.main === module) {
-  try { console.log(JSON.stringify(getConfig())); }
+  try {
+    const args = process.argv.slice(2);
+    if (args.length === 0) console.log(JSON.stringify(getConfig()));
+    else if (args.length === 2 && args[0] === '--check-output') console.log(JSON.stringify(assertResultPath(args[1])));
+    else throw Error('Usage: node config.cjs [--check-output ABSOLUTE_PATH]');
+  }
   catch (e) { console.error(e.message); process.exitCode=1; }
 }
-module.exports = {build, configPath, resolvePaths, getConfig, sha256, hashFile};
+module.exports = {build, configPath, resolvePaths, getConfig, sha256, hashFile, assertResultPath};

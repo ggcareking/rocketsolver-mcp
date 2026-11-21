@@ -95,6 +95,10 @@ async function runGuiJobs(s,info,dir,update=()=>{}) {
     record('stopped-before-start',ui);
     return {...info,phase:'stopped',observedRunning:false,journal,pendingFiles:pending.map(j=>j.file)};
   }
+  // The desktop application uses its current profile when starting the queue.
+  const config=await require('./gui-queue.cjs').readGuiConfig(s);
+  if(key(config.inputDir)!==key(info.inputDir) || key(config.outputDir)!==key(info.outputDir))
+    throw Error('RocketSolver Jobs directories changed after staging. Check the original Jobs settings.');
   await invoke(pid,'StartJobs');
   let observedRunning=false, idle=0,requestedStop=false,lastRecord=0;
   for(;;) {

@@ -20,6 +20,7 @@ const server=new Server({name:'rocketsolver-mcp',version},{capabilities:{tools:{
     'Use the RocketSolver MCP tools for natural-language tasks. Show the original RocketSolver window during GUI work.',
     'Never use Computer Use, screenshots, simulated mouse or keyboard input, or a custom progress window to operate RocketSolver.',
     'Use 16 threads by default for solves. Native-only execution requires an explicit user request.',
+    'Keep task outputs, checkpoints and reports on the configured data drive outside C:. Existing inputs on C: may be read.',
     'After starting a task, poll its run ID and read its result. Distinguish live GUI readback from saved stage files and native data.',
   ].join(' ')});
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools}));

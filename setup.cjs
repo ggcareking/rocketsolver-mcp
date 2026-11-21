@@ -73,7 +73,8 @@ function prepare(argv) {
   let prior={};
   if(fs.existsSync(file)) {
     prior=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
-    resolvePaths(prior);
+    // Permit an old system-drive profile to be repaired in a single setup run.
+    resolvePaths({...prior, workspaceDir:o['--workspace-dir'] ?? prior.workspaceDir});
   }
   const appDir=existingDir(o['--app-dir']??prior.appDir??discoverApp());
   const userDataDir=existingDir(o['--user-data-dir']??prior.userDataDir??path.join(process.env.APPDATA,'rocket_solver'));
@@ -81,11 +82,11 @@ function prepare(argv) {
     throw Error('Expected RocketSolver.exe and solver data under --app-dir.');
   if(!fs.existsSync(path.join(userDataDir,'config.json')))
     throw Error('Cannot find the RocketSolver profile. Open the installed desktop application once or specify --user-data-dir.');
-  // Preserve an existing relocated setup. Otherwise use a user-writable
-  // directory outside the checkout on the same volume as the user profile.
+  // Preserve explicitly configured workspaces and prefer E: for a new setup.
   const layoutRoot=path.dirname(userDataDir);
   const relocated=path.dirname(appDir).toLowerCase()===layoutRoot.toLowerCase() && fs.existsSync(path.join(layoutRoot,'BridgeRuns'));
-  const workspaceDir=path.resolve(o['--workspace-dir']??prior.workspaceDir??(relocated?layoutRoot:path.join(layoutRoot,'RocketSolverMcpData')));
+  const defaultWorkspace=fs.existsSync('E:\\') ? 'E:\\RocketSolver' : (relocated ? layoutRoot : path.join(layoutRoot,'RocketSolverMcpData'));
+  const workspaceDir=path.resolve(o['--workspace-dir']??prior.workspaceDir??defaultWorkspace);
   const settings={schemaVersion:1,appDir,userDataDir,workspaceDir,nodeSha256:hashFile(process.execPath)};
   const p=resolvePaths(settings);
   const addon=extractAddon(fs.readFileSync(p.archive));
