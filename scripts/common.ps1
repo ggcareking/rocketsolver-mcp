@@ -23,6 +23,10 @@ function Resolve-Config([string]$Value) {
     if (-not $Value) { return Join-Path $projectDir 'rocketsolver.local.json' }
     return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Value)
 }
+function Get-NpmCache {
+    if ($env:NPM_CONFIG_CACHE) { return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:NPM_CONFIG_CACHE) }
+    return Join-Path $projectDir '.npm-cache'
+}
 function Get-Registration([string]$Codex) {
     # Keep other servers' command arguments and environment out of installer output.
     $originalEncoding = [Console]::OutputEncoding

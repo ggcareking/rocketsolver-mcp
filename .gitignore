@@ -15,6 +15,7 @@ rocketsolver.local.json
 *.log
 *.jsonl
 node_modules/
+.npm-cache/
 BridgeAnalysis/
 BridgeRuns/
 McpRuntime/

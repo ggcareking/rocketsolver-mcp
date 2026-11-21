@@ -7,12 +7,13 @@ $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
 if (Test-Path -LiteralPath $dest) { throw 'Choose a new destination. Existing marketplaces are never overwritten.' }
 $node = Find-Tool 'node.exe'
 $npm = Find-Tool 'npm.cmd'
+$npmCache = Get-NpmCache
 $configFile = Resolve-Config $Config
 if (-not (Test-Path -LiteralPath $configFile -PathType Leaf)) { throw 'Prepare the local configuration with node setup.cjs first.' }
 Invoke-Checked $node @((Join-Path $projectDir 'doctor.cjs'), '--config', $configFile)
 Push-Location -LiteralPath $projectDir
 try {
-    $dry = & $npm pack --dry-run --ignore-scripts --json
+    $dry = & $npm pack --dry-run --ignore-scripts --json --cache $npmCache
     if ($LASTEXITCODE -ne 0) { throw 'Cannot enumerate npm package files.' }
     $files = @((($dry -join "`n" | ConvertFrom-Json)[0]).files.path) + @('package-lock.json','plugin.json','mcp.json')
 } finally { Pop-Location }
@@ -33,10 +34,9 @@ foreach ($name in ($files | Select-Object -Unique)) {
 $mcpFile = Join-Path $plugin 'mcp.json'
 $mcpConfig = Get-Content -Raw -LiteralPath $mcpFile | ConvertFrom-Json -AsHashtable
 $mcpConfig.mcpServers.rocketsolver.env = @{ ROCKETSOLVER_MCP_CONFIG = $configFile }
-$mcpConfig.mcpServers.rocketsolver.command = $node
 $mcpConfig | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $mcpFile -Encoding utf8NoBOM
 Push-Location -LiteralPath $plugin
-try { Invoke-Checked $npm @('ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund') }
+try { Invoke-Checked $npm @('ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund','--cache',$npmCache) }
 finally { Pop-Location }
 $market = [ordered]@{
     name = 'rocketsolver-local'

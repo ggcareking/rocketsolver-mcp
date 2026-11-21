@@ -19,7 +19,7 @@ foreach ($pair in @(@('--app-dir',$AppDir),@('--user-data-dir',$UserDataDir),@('
 }
 Push-Location -LiteralPath $projectDir
 try {
-    Invoke-Checked (Find-Tool 'npm.cmd') @('ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund')
+    Invoke-Checked (Find-Tool 'npm.cmd') @('ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund','--cache',(Get-NpmCache))
     Invoke-Checked $node $setup
     Invoke-Checked $node @((Join-Path $projectDir 'doctor.cjs'), '--config', $configFile)
     $old = Get-Registration $codex

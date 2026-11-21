@@ -14,13 +14,13 @@ cd rocketsolver-mcp
 pwsh -NoProfile -File .\scripts\install.ps1
 ```
 
-如果无法自动定位，把下面三个示例路径换成这台电脑的实际目录。`AppDir` 含 RocketSolver.exe；`UserDataDir` 是原版当前使用的用户数据目录；`WorkspaceDir` 放本机运行时、任务记录和新解。它可以位于有足够空间的数据盘，不需要写入程序安装目录。
+如果无法自动定位，把下面三个示例路径换成这台电脑的实际目录。`AppDir` 含 RocketSolver.exe；`UserDataDir` 是原版当前使用的用户数据目录；`WorkspaceDir` 放本机运行时、任务记录和新解。WorkspaceDir 可以放在有足够空间的数据盘。UserDataDir 必须指向原版实际使用的配置，安装插件不会迁移原版配置。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\install.ps1 -AppDir 'E:\RocketSolver\App' -UserDataDir 'E:\RocketSolverData\UserData' -WorkspaceDir 'E:\RocketSolverData'
 ```
 
-本机设置由 setup 生成，默认保存在克隆目录内的 `rocketsolver.local.json`，Git 会忽略它。可通过 `ROCKETSOLVER_MCP_CONFIG` 指向另一份绝对路径配置。新开 Codex 会话后，可以说：“检查 RocketSolver 是否就绪”“打开这个 RSL，告诉我节点数和迭代数”“用 16 线程计算，再把结果另存”。首次试用可先选择一份已有的 RSL 做只读检查。
+本机设置由 setup 生成，默认保存在克隆目录内的 `rocketsolver.local.json`，Git 会忽略它。默认安装方式将项目依赖和 npm 下载缓存放在克隆目录内，显式设置的 npm 缓存目录优先。可通过 `ROCKETSOLVER_MCP_CONFIG` 指向另一份绝对路径配置。新开 Codex 会话后，可以说：“检查 RocketSolver 是否就绪”“打开这个 RSL，告诉我节点数和迭代数”“用 16 线程计算，再把结果另存”。首次试用可先选择一份已有的 RSL 做只读检查。
 
 ### 通过 Codex 插件管理器安装
 
@@ -29,7 +29,7 @@ pwsh -NoProfile -File .\scripts\install.ps1 -AppDir 'E:\RocketSolver\App' -UserD
 在克隆目录中安装依赖，并用本机实际路径运行 `node setup.cjs`。生成的目录包含匹配本机配置的启动设置，供这台电脑的 Codex 使用。
 
 ```powershell
-npm ci --ignore-scripts
+npm ci --ignore-scripts --cache .\.npm-cache
 node setup.cjs --app-dir 'E:\RocketSolver\App' --user-data-dir 'E:\RocketSolverData\UserData' --workspace-dir 'E:\RocketSolverData'
 pwsh -NoProfile -File .\scripts\build-plugin.ps1 -Destination 'E:\RocketSolverData\PluginMarketplace'
 codex plugin marketplace add 'E:\RocketSolverData\PluginMarketplace'
