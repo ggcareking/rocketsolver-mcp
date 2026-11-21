@@ -144,6 +144,7 @@ async function main() {
       if(q.windowPid!==undefined && (!Number.isSafeInteger(q.windowPid)||q.windowPid<1)) throw Error('Invalid original window PID.');
       guiPid=q.windowPid??await require('./open-original.cjs').openOriginal();
       await ui.ready(guiPid);
+      await ui.requireEmptyWindow(guiPid);
     }
     if (q.input && q.action !== 'solve' && !(visible&&q.action==='plan')) await s.loadSolution(q.input);
     let result;

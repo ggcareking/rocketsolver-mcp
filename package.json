@@ -13,7 +13,7 @@
     "start": "node bin/rocketsolver-mcp.cjs",
     "setup": "node setup.cjs",
     "doctor": "node doctor.cjs",
-    "test": "node --test test/mcp.test.cjs"
+    "test": "node --test"
   },
   "files": [
     "bin/",

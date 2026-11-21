@@ -37,6 +37,7 @@ test('stdio discovery works before setup; validation rejects commands, write pat
   const missing=path.join(os.tmpdir(),'rocket-no-profile-'+process.pid+'.json');
   const client=await connect(project,os.tmpdir(),{ROCKETSOLVER_MCP_CONFIG:missing});
   try {
+    assert.match(client.getInstructions(), /Never use Computer Use/);
     const {tools}=await client.listTools();
     assert.equal(tools.length,7);
     assert.ok(tools.every(t=>t.name.startsWith('rocketsolver_')));

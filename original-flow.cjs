@@ -38,14 +38,39 @@ async function configure(pid,q,s) {
   }
   return settings;
 }
-function presenter(pid) {
+function checkEmpty(view) {
+  if(view?.toolbarSaveEnabled!==false || view.ownedDialogCount!==0 ||
+     !Array.isArray(view.visibleFileNames) || view.visibleFileNames.length ||
+     !Array.isArray(view.metricText) || view.metricText.length) {
+    throw Error('The original window has a solution, unsaved work, an open dialog, or an unverified state. Use a new empty original window.');
+  }
+}
+async function requireEmptyWindow(pid,call=invoke) {
+  checkEmpty(await call(pid,'Snapshot'));
+}
+function presenter(pid,call=invoke) {
+  let confirmedFile=null;
   return async(file,tab)=>{
-    const before=await invoke(pid,'Snapshot');
-    if(!before.visibleFileNames.includes(path.basename(file))) await invoke(pid,'OpenResult',{file});
-    await invoke(pid,tab==='explorer'?'ShowStrategy':'ShowTree');
-    const ui=await invoke(pid,'Read');
+    if(!path.isAbsolute(file)) throw Error('Presentation requires an absolute RSL path.');
+    const full=path.resolve(file),leaf=path.basename(full);
+    const before=await call(pid,'Snapshot');
+    const priorLeaf=confirmedFile && path.basename(confirmedFile);
+    if(confirmedFile && (before.ownedDialogCount!==0 || !before.visibleFileNames.includes(priorLeaf)))
+      throw Error('The original window changed since the previous verified presentation.');
+    if(full.toLowerCase()!==confirmedFile?.toLowerCase()) {
+      if(before.visibleFileNames.some(name=>name.toLowerCase()===leaf.toLowerCase()))
+        throw Error('The window already shows this filename. Its absolute path cannot be distinguished.');
+      if(!confirmedFile) checkEmpty(before);
+      const opened=await call(pid,'OpenResult',{file:full});
+      if(opened?.action!=='OpenResult' || typeof opened.file!=='string' || path.resolve(opened.file).toLowerCase()!==full.toLowerCase() ||
+         !opened.visible?.visibleFileNames?.includes(leaf))
+        throw Error('The original file dialog did not confirm the exact requested file.');
+      confirmedFile=full;
+    }
+    await call(pid,tab==='explorer'?'ShowStrategy':'ShowTree');
+    const ui=await call(pid,'Read');
     const names=tab==='explorer'?['底池权益','Equity','EV']:['应用下注尺度','Apply bet sizes','撤销','Undo'];
-    const verified=ui.text.includes(path.basename(file))&&ui.buttons.some(b=>names.includes(b.name));
+    const verified=ui.text.includes(leaf)&&ui.buttons.some(b=>names.includes(b.name));
     if(!verified) throw Error('The requested solution and original tab were not both visible.');
     return {verified,tab,file,pid,display:ui.text};
   };
@@ -100,4 +125,4 @@ async function runGuiJobs(s,info,dir,update=()=>{}) {
     await sleep(600);
   }
 }
-module.exports={invoke,ready,runGuiJobs,configure,presenter};
+module.exports={invoke,ready,runGuiJobs,configure,requireEmptyWindow,presenter};

@@ -40,6 +40,15 @@ codex plugin add rocketsolver-mcp@rocketsolver-local
 
 通过安装脚本注册时，在自己的 Git 克隆目录中运行 `pwsh -NoProfile -File .\scripts\update.ps1` 获取 GitHub 更新。查看安装状态可运行 `npm run doctor` 或 `codex mcp get rocketsolver`。用 `pwsh -NoProfile -File .\scripts\uninstall.ps1` 撤销本项目创建的 MCP 注册。版本基线可以在 [GitHub Releases](https://github.com/ggcareking/rocketsolver-mcp/releases) 查看。
 
+使用 Codex 插件管理器注册时，在克隆目录运行 `git pull --ff-only`。为新版重新运行上面的 `build-plugin.ps1`，将 `-Destination` 指向新目录。然后在 PowerShell 中用下面的命令切换版本，替换示例中的新版目录。Codex 会将这种安装方式的插件依赖复制到自己的插件缓存中。
+
+```powershell
+codex plugin remove rocketsolver-mcp@rocketsolver-local
+codex plugin marketplace remove rocketsolver-local
+codex plugin marketplace add 'E:\RocketSolverData\PluginMarketplace-new'
+codex plugin add rocketsolver-mcp@rocketsolver-local
+```
+
 ## 使用方式
 
 | 任务 | 行为 |

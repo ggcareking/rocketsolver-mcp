@@ -16,7 +16,12 @@ for(const [key,[inputSchema,description]] of Object.entries(schemas)){
   validators.set(name,{key,validate:ajv.compile(inputSchema)});
 }
 const server=new Server({name:'rocketsolver-mcp',version},{capabilities:{tools:{}},
-  instructions:'Use the local RocketSolver GUI by default. Submit tasks with rocketsolver_start, then poll status and read result. Never claim that a submitted task has finished. Native-only execution requires an explicit user request.'});
+  instructions:[
+    'Use the RocketSolver MCP tools for natural-language tasks. Show the original RocketSolver window during GUI work.',
+    'Never use Computer Use, screenshots, simulated mouse or keyboard input, or a custom progress window to operate RocketSolver.',
+    'Use 16 threads by default for solves. Native-only execution requires an explicit user request.',
+    'After starting a task, poll its run ID and read its result. Distinguish live GUI readback from saved stage files and native data.',
+  ].join(' ')});
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools}));
 server.setRequestHandler(CallToolRequestSchema,async({params})=>{
   const spec=validators.get(params.name), args=params.arguments??{};

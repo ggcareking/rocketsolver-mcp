@@ -108,7 +108,15 @@ function Snapshot {
         $_ -match '^(Iterations:|Entropy:|Accuracy:|Running for:|Solver is running|Solver paused|迭代次数[：:]|策略熵[：:]|精度[：:]|已运行[：:]|求解器运行中|求解器已暂停|[\d, ]+ (?:nodes?|个节点)$)'
     })
     $files=@($names | Where-Object { $_ -match '\.rsl$' } | Select-Object -Unique)
-    [ordered]@{appPid=$AppPid;title=$root.Current.Name;metricText=$metrics;visibleFileNames=$files}
+    # The tree editor also has a Save button. Only the top toolbar reports
+    # whether a solution exists which the user could save before loading a file.
+    $saveCommand=@(Named $root $type::Button @('Save','保存') | Where-Object {
+        $classes=$_.Current.ClassName -split ' '
+        'h-full' -in $classes -and 'px-2' -in $classes
+    })
+    $canSave=if($saveCommand.Count -eq 1){[bool]$saveCommand[0].Current.IsEnabled}else{$null}
+    [ordered]@{appPid=$AppPid;title=$root.Current.Name;metricText=$metrics;visibleFileNames=$files
+        toolbarSaveEnabled=$canSave;ownedDialogCount=@(TopDialogs).Count}
 }
 function WaitNativeDialog($mode) {
     $names=if ($mode -eq 'OpenResult') { '打开求解结果','Open solution','打开','Open' }
