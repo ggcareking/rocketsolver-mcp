@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
-const {build,getConfig,hashFile} = require('./config.cjs');
+const {build,getConfig,hashFile,assertResultPath} = require('./config.cjs');
 const {runtime,addon,archive,runsDir:runs,appDir,userDataDir,nodeSha256} = getConfig();
 // The entire subprocess tree inherits a known Node executable even when a GUI MCP host has a limited PATH.
 process.env.ROCKETSOLVER_MCP_HOST_NODE = process.execPath;
@@ -51,7 +51,7 @@ async function main() {
     if (cmd === 'stop' && active()) {
       const action=JSON.parse(fs.readFileSync(path.join(dir,'request.json'))).action;
       if(!['solve','jobs'].includes(action)) throw Error('This request does not have a background solve or job queue.');
-      fs.closeSync(fs.openSync(path.join(dir,'stop.request'),'a'));
+      fs.closeSync(fs.openSync(assertResultPath(path.join(dir,'stop.request')),'a'));
     }
     if(cmd==='queue') {
       if(state.phase!=='running' || !state.status?.runDir) throw Error('No active batch for this ID.');

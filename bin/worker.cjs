@@ -3,10 +3,10 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const {getConfig}=require('../config.cjs');
+const {getConfig,assertResultPath}=require('../config.cjs');
 const id=process.argv[2];
 if(!/^run-[a-f0-9-]{36}$/.test(id??'')) throw Error('Invalid reserved run ID.');
-const dir=path.join(getConfig().runsDir,id);
+const dir=assertResultPath(path.join(getConfig().runsDir,id));
 const req=path.join(dir,'mcp-input.json');
 const log=fs.openSync(path.join(dir,'mcp-bridge.log'),'wx');
 try {

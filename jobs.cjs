@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {setTimeout: sleep} = require('node:timers/promises');
+const {assertResultPath} = require('./config.cjs');
 const boardSizes = [0, 3, 4, 5];
 
 function filename(value, suffix) {
@@ -15,9 +16,16 @@ function filename(value, suffix) {
 }
 
 async function newDir(parent, prefix) {
-  if (!path.isAbsolute(parent)) throw Error('workDir must be absolute');
-  await fs.mkdir(parent, {recursive:true});
-  return fs.mkdtemp(path.join(parent, prefix));
+  const workDir = assertResultPath(parent);
+  await fs.mkdir(workDir, {recursive:true});
+  return fs.mkdtemp(path.join(workDir, prefix));
+}
+
+function checkedJobOutput(outputs, value) {
+  const physical = assertResultPath(value);
+  const rel = path.relative(outputs, physical);
+  if (!rel || rel.startsWith('..'+path.sep) || rel==='..' || path.isAbsolute(rel)) throw Error('Unexpected native output location');
+  return physical;
 }
 
 function cards(board) {
@@ -108,7 +116,7 @@ async function requestJobQueue(runDir,{id=randomUUID(),pending}) {
   const request={id,pending};
   validateRequest(request);
   if (!path.isAbsolute(runDir) || !/^jobs-[a-zA-Z0-9]{6}$/.test(path.basename(runDir))) throw Error('Expected an absolute jobs run directory');
-  const control=path.join(runDir,'queue.request.json');
+  const control=assertResultPath(path.join(runDir,'queue.request.json'));
   const receipt=await readJson(path.join(runDir,'receipts','id-'+id+'.json'));
   if (receipt) {
     if (JSON.stringify(receipt.requested)!==JSON.stringify(pending)) throw Error('Request ID already used with different contents');
@@ -149,6 +157,7 @@ async function runJobs(native, req, workDir, hooks={}) {
   const matchesQueue = list => Array.isArray(list) && list.length === queue.length && queue.every(p =>
     list.some(item => typeof item.file === 'string' && path.resolve(item.file).toLowerCase() === p.toLowerCase()));
   if (!matchesQueue(rows) || rows.some(row => row.finished)) throw Error('Native job list differs from requested unfinished queue');
+  for (const row of rows) checkedJobOutput(outputs,row.outputPath);
   const removed = new Set();
   const removedKeys = new Set();
   let order = queue.slice();
@@ -224,9 +233,7 @@ async function runJobs(native, req, workDir, hooks={}) {
         if (matchesQueue(final) && retained.every(job => job.finished)) {
           active=false;
           for (const row of final.filter(row=>row.finished)) {
-            const local = path.relative(outputs,path.resolve(row.outputPath));
-            if (!local || local.startsWith('..'+path.sep) || local==='..' || path.isAbsolute(local)) throw Error('Unexpected native output location');
-            const st = await fs.stat(row.outputPath);
+            const st = await fs.stat(checkedJobOutput(outputs,row.outputPath));
             if (st.isDirectory() ? !(await fs.readdir(row.outputPath)).length : !st.isFile() || !st.size) throw Error('Missing native job output');
           }
           return {phase:'completed',runDir,outputs,jobs:retained,removed:[...removed].map(f=>path.basename(f))};

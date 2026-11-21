@@ -6,7 +6,7 @@ const {spawn, execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
-const {getConfig} = require('../config.cjs');
+const {getConfig,assertResultPath} = require('../config.cjs');
 const root = path.dirname(__dirname);
 const runFile = promisify(execFile);
 const readJson = async file => JSON.parse((await fsp.readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
@@ -137,7 +137,7 @@ async function dispatch(tool,args) {
       if(!['starting','running','queued-awaiting-user'].includes(s.phase)) return {runId:id,phase:s.phase,requested:false};
       const q=await optionalJson(path.join(dir,'request.json')) ?? await readJson(path.join(dir,'mcp-input.json'));
       if(!['solve','jobs'].includes(q.action)) throw Error('Only solve and jobs support graceful stopping.');
-      await fsp.writeFile(path.join(dir,'stop.request'),'',{flag:'a'});
+      await fsp.writeFile(assertResultPath(path.join(dir,'stop.request')),'',{flag:'a'});
       return {runId:id,phase:s.phase,requested:true};
     }
     case 'queue': {
